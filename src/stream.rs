@@ -121,7 +121,13 @@ impl OutputStreamConfig {
 impl core::fmt::Debug for OutputStreamBuilder {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let device = if let Some(device) = &self.device {
-            "Some(".to_owned() + device.name().as_deref().unwrap_or("UnNamed") + ")"
+            "Some(".to_owned()
+                + device
+                    .description()
+                    .map(|desc| desc.name().to_string())
+                    .as_deref()
+                    .unwrap_or("UnNamed")
+                + ")"
         } else {
             "None".to_owned()
         };
@@ -296,7 +302,7 @@ where
     ) -> OutputStreamBuilder<E> {
         self.config = OutputStreamConfig {
             channel_count: config.channels() as ChannelCount,
-            sample_rate: config.sample_rate().0 as SampleRate,
+            sample_rate: config.sample_rate(),
             sample_format: config.sample_format(),
             ..Default::default()
         };
@@ -307,7 +313,7 @@ where
     pub fn with_config(mut self, config: &cpal::StreamConfig) -> OutputStreamBuilder<E> {
         self.config = OutputStreamConfig {
             channel_count: config.channels as ChannelCount,
-            sample_rate: config.sample_rate.0 as SampleRate,
+            sample_rate: config.sample_rate,
             buffer_size: config.buffer_size,
             ..self.config
         };
@@ -376,7 +382,7 @@ impl From<&OutputStreamConfig> for StreamConfig {
     fn from(config: &OutputStreamConfig) -> Self {
         cpal::StreamConfig {
             channels: config.channel_count as cpal::ChannelCount,
-            sample_rate: cpal::SampleRate(config.sample_rate),
+            sample_rate: config.sample_rate,
             buffer_size: config.buffer_size,
         }
     }
@@ -634,7 +640,7 @@ pub fn supported_output_configs(
         let max_rate = sf.max_sample_rate();
         let min_rate = sf.min_sample_rate();
         let mut formats = vec![sf.with_max_sample_rate()];
-        let preferred_rate = cpal::SampleRate(HZ_44100);
+        let preferred_rate = HZ_44100;
         if preferred_rate < max_rate && preferred_rate > min_rate {
             formats.push(sf.with_sample_rate(preferred_rate))
         }
